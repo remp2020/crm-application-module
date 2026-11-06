@@ -6,9 +6,12 @@ use Crm\ApplicationModule\Components\Widgets\SimpleWidget\SimpleWidgetFactoryInt
 use Crm\ApplicationModule\Models\Snippet\Control\SnippetFactory;
 use Kdyby\Autowired\AutowireComponentFactories;
 use Nette\Application\UI\Control;
+use Nette\Application\UI\Presenter;
 use Nette\ComponentModel\IComponent;
 use Nette\DI\Resolver;
 use Nette\UnexpectedValueException;
+use Tracy\Debugger;
+use Tracy\ILogger;
 
 abstract class BaseLazyWidget extends Control implements WidgetInterface
 {
@@ -80,7 +83,7 @@ abstract class BaseLazyWidget extends Control implements WidgetInterface
         }
 
         $widget = $this->widgetManager->getWidgetByIdentifier($name);
-        if ($widget) {
+        if ($widget && $this->canResolveWidget($widget)) {
             if (!isset($this->getComponents()[$widget->identifier()])) {
                 $this->addComponent($widget, $widget->identifier());
             }
@@ -88,5 +91,36 @@ abstract class BaseLazyWidget extends Control implements WidgetInterface
         }
 
         return null;
+    }
+
+    /**
+     * Outside admin presenters, only #[PublicWidget] widgets can be resolved by identifier
+     * (i.e. receive signals and form submits).
+     */
+    private function canResolveWidget(WidgetInterface $widget): bool
+    {
+        $presenter = $this->lookup(Presenter::class, throw: false);
+        if ($presenter instanceof AdminWidgetContextInterface) {
+            return true;
+        }
+
+        if ((new \ReflectionClass($widget))->getAttributes(PublicWidget::class) !== []) {
+            return true;
+        }
+
+        $policy = $this->widgetManager->getNonPublicWidgetPolicy();
+        if ($policy === NonPublicWidgetPolicyEnum::AllowWithWarning) {
+            Debugger::log(sprintf(
+                "Widget '%s' was resolved for a signal/form submit outside admin presenter ('%s') "
+                . "without #[PublicWidget] attribute. This will be denied by default in the next major version; "
+                . "add #[PublicWidget] to the widget if it's intended for non-admin pages, "
+                . "or call LazyWidgetManager::setNonPublicWidgetPolicy() with "
+                . "NonPublicWidgetPolicyEnum::Deny (or ::Allow to silence this warning).",
+                $widget::class,
+                $presenter?->getName(),
+            ), ILogger::WARNING);
+        }
+
+        return $policy !== NonPublicWidgetPolicyEnum::Deny;
     }
 }

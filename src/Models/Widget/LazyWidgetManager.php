@@ -38,10 +38,27 @@ class LazyWidgetManager implements LazyWidgetManagerInterface
     /** @var array<string,WidgetInterface> */
     protected array $alreadyInitialized = [];
 
+    // TODO: [next major] default to NonPublicWidgetPolicyEnum::Deny
+    private NonPublicWidgetPolicyEnum $nonPublicWidgetPolicy = NonPublicWidgetPolicyEnum::AllowWithWarning;
+
     public function __construct(
         private readonly Container $container,
         private readonly Storage $cacheStorage,
     ) {
+    }
+
+    /**
+     * Sets how widgets without #[PublicWidget] are resolved for signals and form submits outside
+     * admin presenters. Defaults to AllowWithWarning; the default will change to Deny in the next major version.
+     */
+    public function setNonPublicWidgetPolicy(NonPublicWidgetPolicyEnum $policy): void
+    {
+        $this->nonPublicWidgetPolicy = $policy;
+    }
+
+    public function getNonPublicWidgetPolicy(): NonPublicWidgetPolicyEnum
+    {
+        return $this->nonPublicWidgetPolicy;
     }
 
     public function registerWidget(
