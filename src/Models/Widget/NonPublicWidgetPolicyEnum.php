@@ -10,4 +10,5 @@ enum NonPublicWidgetPolicyEnum: string
     case Allow = 'allow';
     case AllowWithWarning = 'allow_with_warning';
     case Deny = 'deny';
+    case DenyWithWarning = 'deny_with_warning';
 }

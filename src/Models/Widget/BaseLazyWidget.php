@@ -119,8 +119,19 @@ abstract class BaseLazyWidget extends Control implements WidgetInterface
                 $widget::class,
                 $presenter?->getName(),
             ), ILogger::WARNING);
+        } elseif ($policy === NonPublicWidgetPolicyEnum::DenyWithWarning) {
+            Debugger::log(sprintf(
+                "Widget '%s' was denied a signal/form submit outside admin presenter ('%s') "
+                . "because it's missing #[PublicWidget] attribute. "
+                . "Add #[PublicWidget] to the widget if it's intended for non-admin pages.",
+                $widget::class,
+                $presenter?->getName(),
+            ), ILogger::WARNING);
         }
 
-        return $policy !== NonPublicWidgetPolicyEnum::Deny;
+        return match ($policy) {
+            NonPublicWidgetPolicyEnum::Allow, NonPublicWidgetPolicyEnum::AllowWithWarning => true,
+            NonPublicWidgetPolicyEnum::Deny, NonPublicWidgetPolicyEnum::DenyWithWarning => false,
+        };
     }
 }

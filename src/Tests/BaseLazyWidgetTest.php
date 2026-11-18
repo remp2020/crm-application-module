@@ -9,6 +9,8 @@ use Crm\ApplicationModule\Models\Widget\NonPublicWidgetPolicyEnum;
 use Crm\ApplicationModule\Tests\Widgets\TestingNonPublicWidget;
 use Crm\ApplicationModule\Tests\Widgets\TestingPublicWidget;
 use Nette\Application\UI\Presenter;
+use Tracy\Debugger;
+use Tracy\ILogger;
 
 class BaseLazyWidgetTest extends CrmTestCase
 {
@@ -30,6 +32,26 @@ class BaseLazyWidgetTest extends CrmTestCase
         });
 
         $this->assertNull($simpleWidget->getComponent(TestingNonPublicWidget::IDENTIFIER, throw: false));
+    }
+
+    public function testDenyWithWarningModeDoesNotResolveNonPublicWidget(): void
+    {
+        $this->lazyWidgetManager->setNonPublicWidgetPolicy(NonPublicWidgetPolicyEnum::DenyWithWarning);
+        $simpleWidget = $this->attachSimpleWidget(new class extends Presenter {
+        });
+
+        $mockLogger = $this->createMock(ILogger::class);
+        $mockLogger->expects($this->once())
+            ->method('log')
+            ->with($this->stringContains(TestingNonPublicWidget::class), ILogger::WARNING);
+
+        $originalLogger = Debugger::getLogger();
+        Debugger::setLogger($mockLogger);
+        try {
+            $this->assertNull($simpleWidget->getComponent(TestingNonPublicWidget::IDENTIFIER, throw: false));
+        } finally {
+            Debugger::setLogger($originalLogger);
+        }
     }
 
     public function testAllowWithWarningModeResolvesNonPublicWidget(): void
