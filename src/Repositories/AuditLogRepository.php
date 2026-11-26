@@ -19,13 +19,24 @@ class AuditLogRepository extends Repository
     const OPERATION_UPDATE = 'update';
     const OPERATION_DELETE = 'delete';
 
+    private bool $enabled = true;
+
     public function __construct(Explorer $database, protected UserStorage $userStorage)
     {
         parent::__construct($database);
     }
 
+    public function setEnabled(bool $enabled): void
+    {
+        $this->enabled = $enabled;
+    }
+
     final public function add($operation, $tableName, $signature, $data = [])
     {
+        if (!$this->enabled) {
+            return false;
+        }
+
         [$isAuthenticated, $identity, $reason] = $this->userStorage->getState();
         $userId = $identity ? $identity->getId() : null;
 
