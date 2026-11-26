@@ -24,6 +24,9 @@ abstract class DatabaseTestCase extends CrmTestCase
 
     protected $repositories = [];
 
+    /** @var array<string, true> */
+    private static array $seededSharedSeeders = [];
+
     abstract protected function requiredRepositories(): array;
 
     abstract protected function requiredSeeders(): array;
@@ -47,16 +50,37 @@ abstract class DatabaseTestCase extends CrmTestCase
             $this->repositories[$repositoryClass] = $this->inject($repositoryClass);
         }
 
+        // Execute shared seeders (see tests.sharedSeeders in config.test.neon) just once per whole run outside
+        // the transaction, so the seeded data can be shared. Saves time by not executing same seeders repeatedly.
+        $sharedSeeders = $this->container->getParameters()['tests']['sharedSeeders'] ?? [];
+        $perTestSeeders = [];
+        foreach ($this->requiredSeeders() as $seederClass) {
+            if (!in_array($seederClass, $sharedSeeders, true)) {
+                $perTestSeeders[] = $seederClass;
+                continue;
+            }
+            if (isset(self::$seededSharedSeeders[$seederClass])) {
+                continue;
+            }
+            $this->seed($seederClass);
+            self::$seededSharedSeeders[$seederClass] = true;
+        }
+
         $db = $this->database->getConnection()->getPdo();
         $db->exec('SET autocommit=0;');
 
         $this->databaseTransaction->start();
 
-        foreach ($this->requiredSeeders() as $seederClass) {
-            /** @var ISeeder $seeder */
-            $seeder = $this->inject($seederClass);
-            $seeder->seed($this->inject(OutputInterface::class));
+        foreach ($perTestSeeders as $seederClass) {
+            $this->seed($seederClass);
         }
+    }
+
+    private function seed(string $seederClass): void
+    {
+        /** @var ISeeder $seeder */
+        $seeder = $this->inject($seederClass);
+        $seeder->seed($this->inject(OutputInterface::class));
     }
 
     protected function tearDown(): void
