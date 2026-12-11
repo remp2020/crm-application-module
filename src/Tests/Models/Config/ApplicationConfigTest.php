@@ -130,7 +130,7 @@ class ApplicationConfigTest extends DatabaseTestCase
         $siteUrlKey = 'site_url';
 
         // set observer (mocked handler) to observe hermes handler
-        // whole GenerateInvoiceHandler is tested by separate class GenerateInvoiceHandlerTest
+        // whole IssueInvoiceHandler is tested by separate class IssueInvoiceHandlerTest
         $cacheStorageObserver = $this->createMock(Storage::class);
         // handler should be received only once and should contain correct payment id
         $cacheStorageObserver->expects($this->never())
@@ -169,7 +169,7 @@ class ApplicationConfigTest extends DatabaseTestCase
         $siteUrlKey = 'site_url';
 
         // set observer (mocked handler) to observe hermes handler
-        // whole GenerateInvoiceHandler is tested by separate class GenerateInvoiceHandlerTest
+        // whole IssueInvoiceHandler is tested by separate class IssueInvoiceHandlerTest
         $cacheStorageObserver = $this->createMock(Storage::class);
         // handler should be received only once and should contain correct payment id
         $cacheStorageObserver->expects($this->once())
